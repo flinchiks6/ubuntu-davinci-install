@@ -38,6 +38,19 @@ Open the [Releases page](https://github.com/flinchiks6/ubuntu-davinci-test/relea
 
 Extract the ZIP archive and launch the application. Android Platform Tools, including Fastboot, are bundled with each package.
 
+## Download the Ubuntu firmware
+
+The firmware is published separately from the installer.
+
+1. Open the [Ubuntu-Davinci firmware Releases](https://github.com/flinchiks6/Ubuntu-Davinci/releases/latest).
+2. Download the firmware ZIP attached to the latest release. Do not download GitHub's automatically generated source-code archives.
+3. Keep the firmware ZIP somewhere accessible; you will select it inside Ubuntu Davinci Installer.
+
+Use only a release explicitly published for **Xiaomi Mi 9T (`davinci`)**. Do not use development artifacts from GitHub Actions or firmware intended for another device.
+
+> [!IMPORTANT]
+> You need **two separate downloads**: the installer package from this repository, and the Ubuntu firmware ZIP from [Ubuntu-Davinci Releases](https://github.com/flinchiks6/Ubuntu-Davinci/releases/latest).
+
 > [!NOTE]
 > If the Releases page does not contain a published version yet, the first downloadable release has not been published. Wait for an official release rather than using development artifacts.
 
@@ -81,14 +94,15 @@ The installer does not execute scripts supplied inside the firmware ZIP. The arc
 ## Installation workflow
 
 1. Back up anything important from the phone. Installation can erase user data.
-2. Download the ZIP for your operating system from [Releases](https://github.com/flinchiks6/ubuntu-davinci-test/releases/latest).
-3. Extract the archive.
-4. Boot the Xiaomi Mi 9T into Fastboot mode and connect it to the computer.
-5. Open the installer and select the Ubuntu Davinci firmware ZIP.
-6. Wait for archive and SHA-256 validation to complete.
-7. Confirm that the detected device is `davinci`.
-8. Review the listed operations and data-loss warning.
-9. Start installation only when all checks pass. Do not disconnect the cable or power off the phone while a flash operation is running.
+2. Download the installer for your operating system from this repository's [Releases](https://github.com/flinchiks6/ubuntu-davinci-test/releases/latest).
+3. Download the Ubuntu firmware ZIP from the separate [Ubuntu-Davinci Releases](https://github.com/flinchiks6/Ubuntu-Davinci/releases/latest) page. Choose a release for Xiaomi Mi 9T (`davinci`).
+4. Extract the installer package and launch the application.
+5. Boot the Xiaomi Mi 9T into Fastboot mode and connect it to the computer.
+6. In the installer, select the firmware ZIP downloaded in step 3.
+7. Wait for archive and SHA-256 validation to complete.
+8. Confirm that the detected device is `davinci`.
+9. Review the listed operations and data-loss warning.
+10. Start installation only when all checks pass. Do not disconnect the cable or power off the phone while a flash operation is running.
 
 If a command fails, the installer stops. Do not assume that the installation completed; save the log and resolve the reported error before attempting another flash.
 
