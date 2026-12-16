@@ -23,12 +23,28 @@ Ubuntu Davinci Installer is a cross-platform desktop application intended to mak
 **Device codename:** `davinci`
 
 > [!WARNING]
-> This project is currently under active development and is **not yet recommended for general/public use**. The installer writes directly to device partitions. A mistake, incompatible firmware archive, cable interruption, or unexpected device state can make the phone unbootable or cause data loss. Use it only if you understand the risks and can recover your device.
+> This project is under active development and is **not yet recommended for general/public use**. The installer writes directly to device partitions. A mistake, incompatible firmware archive, cable interruption, or unexpected device state can make the phone unbootable or cause data loss. Use it only if you understand the risks and can recover your device.
+
+## Download
+
+**You do not need to install .NET, compile the source code, or download Android Platform Tools separately.**
+
+Open the [Releases page](https://github.com/flinchiks6/ubuntu-davinci-test/releases/latest) and download the package for your computer:
+
+| Platform | Release asset |
+|---|---|
+| Windows 10/11 x64 | `UbuntuDavinciInstaller-win-x64.zip` |
+| Linux x64 | `UbuntuDavinciInstaller-linux-x64.zip` |
+
+Extract the ZIP archive and launch the application. Android Platform Tools, including Fastboot, are bundled with each package.
+
+> [!NOTE]
+> If the Releases page does not contain a published version yet, the first downloadable release has not been published. Wait for an official release rather than using development artifacts.
 
 ## Current capabilities
 
-- Windows and Linux builds through GitHub Actions.
-- Avalonia desktop interface with light/dark theme support.
+- Windows and Linux desktop builds.
+- Avalonia interface with light/dark theme support.
 - Firmware ZIP inspection and required-image validation.
 - SHA-256 verification before installation and after extraction.
 - Fastboot device detection and target-device checks.
@@ -62,31 +78,23 @@ The installer does not execute scripts supplied inside the firmware ZIP. The arc
 - A compatible Ubuntu Davinci firmware ZIP.
 - Windows x64 or Linux x64.
 
-Android Platform Tools (including `fastboot`) are bundled with the downloadable CI artifacts. If you build the application yourself, make sure Fastboot is available to the application.
-
-## Getting the application
-
-Open the [GitHub Actions page](https://github.com/flinchiks6/ubuntu-davinci-test/actions) and select a successful **Build** workflow run. Download the artifact for your operating system:
-
-- `UbuntuDavinciInstaller-win-x64`
-- `UbuntuDavinciInstaller-linux-x64`
-
-These are CI artifacts for development/testing, not a stable release. Availability of artifacts depends on GitHub Actions retention. Official versioned releases will be published separately when the project is ready.
-
 ## Installation workflow
 
 1. Back up anything important from the phone. Installation can erase user data.
-2. Download and extract the installer for your operating system.
-3. Boot the Xiaomi Mi 9T into Fastboot mode and connect it to the computer.
-4. Open the installer and select the Ubuntu Davinci firmware ZIP.
-5. Wait for archive and SHA-256 validation to complete.
-6. Confirm that the detected device is `davinci`.
-7. Review the listed operations and data-loss warning.
-8. Start installation only when all checks pass. Do not disconnect the cable or power off the phone while a flash operation is running.
+2. Download the ZIP for your operating system from [Releases](https://github.com/flinchiks6/ubuntu-davinci-test/releases/latest).
+3. Extract the archive.
+4. Boot the Xiaomi Mi 9T into Fastboot mode and connect it to the computer.
+5. Open the installer and select the Ubuntu Davinci firmware ZIP.
+6. Wait for archive and SHA-256 validation to complete.
+7. Confirm that the detected device is `davinci`.
+8. Review the listed operations and data-loss warning.
+9. Start installation only when all checks pass. Do not disconnect the cable or power off the phone while a flash operation is running.
 
 If a command fails, the installer stops. Do not assume that the installation completed; save the log and resolve the reported error before attempting another flash.
 
 ## Build from source
+
+Building is intended for developers. Regular users should use the prebuilt packages in [Releases](https://github.com/flinchiks6/ubuntu-davinci-test/releases/latest).
 
 Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), then run:
 
@@ -117,7 +125,7 @@ dotnet publish UbuntuDavinciInstaller.csproj -c Release -r linux-x64 --self-cont
 - **Architecture:** MVVM
 - **CI:** GitHub Actions
 
-Contributions, bug reports, and tested compatibility reports are welcome. When reporting an issue, include your operating system, installer build/commit, firmware archive version, Fastboot version, and the relevant application log. **Never include passwords, access tokens, or other secrets.**
+Contributions, bug reports, and tested compatibility reports are welcome. When reporting an issue, include your operating system, installer version, firmware archive version, Fastboot version, and the relevant application log. **Never include passwords, access tokens, or other secrets.**
 
 ## Disclaimer
 
