@@ -37,5 +37,6 @@
         <Panel IsVisible="{Binding IsAboutPage}"><v:AboutView /></Panel>
         <Panel IsVisible="{Binding IsSettingsPage}"><v:SettingsView /></Panel>
       </Grid>
+    </Grid>
   </LayoutTransformControl>
 </Window>
