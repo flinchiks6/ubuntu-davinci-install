@@ -1,0 +1,232 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:i="using:UbuntuDavinciInstaller.Infrastructure"
+             xmlns:m="using:UbuntuDavinciInstaller.Models"
+             x:Class="UbuntuDavinciInstaller.Views.InstallView">
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="48,36,48,36" Spacing="22">
+
+      <!-- Header -->
+      <Grid ColumnDefinitions="*,220" MinHeight="150">
+        <StackPanel Spacing="8" VerticalAlignment="Center">
+          <TextBlock Text="{i:Tr welcome_to}" FontSize="34" FontWeight="SemiBold" />
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="Ubuntu Davinci" FontSize="34" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}" />
+            <TextBlock Text="Installer" FontSize="34" FontWeight="Bold" />
+          </StackPanel>
+          <TextBlock Classes="secondary" Text="{i:Tr welcome_sub2}" TextWrapping="Wrap" MaxWidth="440" FontSize="15" />
+        </StackPanel>
+        <Border Grid.Column="1" Width="104" Height="196" HorizontalAlignment="Center" VerticalAlignment="Top"
+                CornerRadius="16" BorderThickness="2" BorderBrush="{DynamicResource LineBrush}" RenderTransform="rotate(5deg)">
+          <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+              <GradientStop Color="#3A2A80" Offset="0" /><GradientStop Color="#8A3FA0" Offset="0.55" /><GradientStop Color="#F0602A" Offset="1" />
+            </LinearGradientBrush>
+          </Border.Background>
+        </Border>
+      </Grid>
+
+      <!-- Step indicator -->
+      <ItemsControl ItemsSource="{Binding Steps}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="m:StepItem">
+            <StackPanel Spacing="8">
+              <Grid ColumnDefinitions="*,Auto,*" Height="30">
+                <Rectangle Height="1" Margin="0,0,6,0" Fill="{DynamicResource LineBrush}" IsVisible="{Binding NotFirst}" />
+                <Border Grid.Column="1" Width="30" Height="30" CornerRadius="15" Classes="step" Classes.cur="{Binding IsCurrent}">
+                  <TextBlock Text="{Binding Number}" FontSize="13" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Rectangle Grid.Column="2" Height="1" Margin="6,0,0,0" Fill="{DynamicResource LineBrush}" IsVisible="{Binding NotLast}" />
+              </Grid>
+              <TextBlock Text="{Binding Title}" FontSize="13" HorizontalAlignment="Center" FontWeight="Medium"
+                         Classes.secondary="{Binding !IsCurrent}" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <ProgressBar IsVisible="{Binding IsBusy}" Value="{Binding BusyProgress}" Maximum="100"
+                   IsIndeterminate="{Binding BusyIndeterminate}" Height="4" />
+      <TextBlock Classes="fail" Text="{Binding Message}" IsVisible="{Binding HasMessage}" TextWrapping="Wrap" />
+
+      <!-- Step 0: firmware -->
+      <StackPanel Spacing="16" IsVisible="{Binding IsStep0}">
+        <Border Classes="card" Padding="16">
+          <Grid ColumnDefinitions="*,1,*" MinHeight="130">
+            <Border x:Name="DropZone" Background="Transparent">
+              <Panel>
+                <Rectangle Stroke="{DynamicResource LineBrush}" StrokeThickness="1" StrokeDashArray="4,4" RadiusX="10" RadiusY="10" />
+                <Button Classes="plain" Click="OnBrowse" Margin="1">
+                  <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Path Classes="ico" Width="30" Height="30" HorizontalAlignment="Center"
+                          Data="M7,18 A4,4 0 0 1 6,10 A6,6 0 0 1 17.5,8.5 A4.5,4.5 0 0 1 17,18 M12,17 V11 M9,13.5 L12,11 L15,13.5" />
+                    <TextBlock Text="{i:Tr fw_drop2}" HorizontalAlignment="Center" FontWeight="Medium" />
+                    <TextBlock Classes="secondary" FontSize="12" Text="{i:Tr fw_drop_sub}" HorizontalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+              </Panel>
+            </Border>
+            <Rectangle Grid.Column="1" Width="1" Margin="14,4" Fill="{DynamicResource LineBrush}" />
+            <Panel Grid.Column="2" Margin="14,0,0,0">
+              <TextBlock Classes="secondary" Text="{i:Tr fw_nofile}" IsVisible="{Binding NoArchive}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+              <StackPanel Spacing="12" VerticalAlignment="Center" IsVisible="{Binding HasArchive}">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                  <Path Classes="ico" Width="26" Height="26" Margin="0,0,12,0" Data="M7,3 H14 L19,8 V21 H7 Z M14,3 V8 H19" />
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ArchiveName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="secondary" FontSize="12" Text="{Binding ArchiveMeta}" />
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="icon" Command="{Binding ClearArchiveCommand}" ToolTip.Tip="{i:Tr fw_remove}">
+                    <Path Classes="ico" Width="12" Height="12" Data="M5,5 L19,19 M19,5 L5,19" />
+                  </Button>
+                </Grid>
+                <Button Classes="pill" Command="{Binding VerifyArchiveCommand}" HorizontalAlignment="Left">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Path Classes="ico" Width="14" Height="14" Data="M5,12 L10,17 L19,7" />
+                    <TextBlock Text="{i:Tr fw_check}" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Panel>
+          </Grid>
+        </Border>
+
+        <!-- Device status card -->
+        <Border Classes="card" Padding="14">
+          <Grid ColumnDefinitions="Auto,*,Auto">
+            <Border Width="46" Height="46" CornerRadius="23" Background="{DynamicResource SurfaceHoverBrush}" Margin="0,0,14,0">
+              <Path Classes="ico" Width="18" Height="22" Data="M7,2 H17 A1.5,1.5 0 0 1 18.5,3.5 V20.5 A1.5,1.5 0 0 1 17,22 H7 A1.5,1.5 0 0 1 5.5,20.5 V3.5 A1.5,1.5 0 0 1 7,2 Z M12,18.8 L12,18.9" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Ellipse Width="8" Height="8" Classes.ok="{Binding DeviceOk}" Classes.off="{Binding !DeviceOk}" VerticalAlignment="Center" />
+                <TextBlock Text="{Binding DeviceCardTitle}" FontWeight="SemiBold" />
+              </StackPanel>
+              <TextBlock Classes="secondary" FontSize="12" Text="{Binding DeviceCardSub}" TextWrapping="Wrap" />
+            </StackPanel>
+            <Button Grid.Column="2" Classes="icon" Command="{Binding DetectDeviceCommand}" ToolTip.Tip="{i:Tr dev_refresh}">
+              <Path Classes="ico" Width="14" Height="14" Data="M20,12 A8,8 0 1 1 17.7,6.3 M20,4 V9 H15" />
+            </Button>
+          </Grid>
+        </Border>
+
+        <Button Classes="accent" Command="{Binding VerifyArchiveCommand}" IsEnabled="{Binding CanContinueFirmware}"
+                HorizontalAlignment="Right">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="{i:Tr btn_continue}" Foreground="White" />
+            <Path Stroke="White" StrokeThickness="2" StrokeLineCap="Round" Width="10" Height="12" Stretch="Uniform" Data="M8,5 L15,12 L8,19" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+
+      <!-- Step 1: verification result -->
+      <Border Classes="card" IsVisible="{Binding IsStep1}">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="h2" Text="{i:Tr ver_title}" />
+          <ItemsControl ItemsSource="{Binding Checks}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="m:CheckItem">
+                <Grid ColumnDefinitions="26,*" Margin="0,5">
+                  <TextBlock Text="{Binding Glyph}" FontWeight="Bold"
+                             Classes.ok="{Binding IsOk}" Classes.warn="{Binding IsWarning}" Classes.fail="{Binding IsFailed}" />
+                  <StackPanel Grid.Column="1" Spacing="1">
+                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                    <TextBlock Classes="secondary" FontSize="11" Text="{Binding Detail}" IsVisible="{Binding HasDetail}"
+                               TextWrapping="Wrap" FontFamily="Consolas,Menlo,monospace" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Classes="ok" Text="{i:Tr ver_passed}" IsVisible="{Binding VerifyPassed}" />
+          <TextBlock Classes="fail" Text="{i:Tr ver_failed}" IsVisible="{Binding VerifyFailed}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Classes="ghost" Content="{i:Tr btn_back}" Command="{Binding BackCommand}" />
+            <Button Classes="accent" Content="{i:Tr btn_continue}" Command="{Binding NextCommand}" IsEnabled="{Binding CanVerifyNext}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Step 2: device -->
+      <Border Classes="card" IsVisible="{Binding IsStep2}">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="h2" Text="{i:Tr dev_title}" />
+          <StackPanel Spacing="4" IsVisible="{Binding ShowInstructions}">
+            <TextBlock Text="{i:Tr dev_instr_title}" FontWeight="Medium" />
+            <TextBlock Classes="secondary" Text="{i:Tr dev_instr}" TextWrapping="Wrap" />
+          </StackPanel>
+          <TextBlock Classes="secondary" Text="{i:Tr dev_busy}" IsVisible="{Binding IsBusy}" />
+          <StackPanel Spacing="4" IsVisible="{Binding HasDeviceInfo}">
+            <TextBlock Text="{Binding Device.Product, StringFormat='Product: {0}'}" />
+            <TextBlock Text="{Binding Device.Serial, StringFormat='Serial: {0}'}" />
+          </StackPanel>
+          <TextBlock x:Name="DeviceStatus" Text="{Binding DeviceText}" IsVisible="{Binding HasDeviceText}"
+                     TextWrapping="Wrap" Classes.ok="{Binding DeviceOk}" Classes.fail="{Binding !DeviceOk}" />
+          <TextBlock Classes="secondary" FontSize="11" Text="{Binding DeviceDetail}" IsVisible="{Binding HasDeviceDetail}"
+                     TextWrapping="Wrap" FontFamily="Consolas,Menlo,monospace" />
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Classes="ghost" Content="{i:Tr btn_back}" Command="{Binding BackCommand}" />
+            <Button Classes="ghost" Content="{i:Tr dev_detect}" Command="{Binding DetectDeviceCommand}" />
+            <Button Classes="accent" Content="{i:Tr btn_continue}" Command="{Binding NextCommand}" IsEnabled="{Binding DeviceOk}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Step 3: review -->
+      <Border Classes="card" IsVisible="{Binding IsStep3}">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="h2" Text="{i:Tr rev_title}" />
+          <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" >
+            <TextBlock Classes="secondary" Text="{i:Tr rev_device}" Margin="0,3" />
+            <TextBlock Grid.Column="1" Text="{Binding DeviceSummary}" Margin="0,3" />
+            <TextBlock Grid.Row="1" Classes="secondary" Text="{i:Tr rev_archive}" Margin="0,3" />
+            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ArchiveName}" Margin="0,3" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Row="2" Classes="secondary" Text="{i:Tr rev_checks}" Margin="0,3" />
+            <TextBlock Grid.Row="2" Grid.Column="1" Classes="ok" Text="{Binding ChecksSummary}" Margin="0,3" />
+            <TextBlock Grid.Row="3" Classes="secondary" Text="{i:Tr rev_ops}" Margin="0,3" />
+            <ItemsControl Grid.Row="3" Grid.Column="1" ItemsSource="{Binding Operations}" Margin="0,3">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <TextBlock Text="{Binding}" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Grid>
+          <Border Background="Transparent" BorderBrush="{DynamicResource ErrorBrush}" BorderThickness="1" CornerRadius="8" Padding="14">
+            <TextBlock Classes="fail" Text="{i:Tr rev_warning}" TextWrapping="Wrap" FontWeight="Medium" />
+          </Border>
+          <CheckBox IsChecked="{Binding WarningAck, Mode=TwoWay}" Content="{i:Tr rev_confirm}" />
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Classes="ghost" Content="{i:Tr btn_back}" Command="{Binding BackCommand}" />
+            <Button Classes="accent" Content="{i:Tr rev_start}" Command="{Binding StartInstallCommand}" IsEnabled="{Binding CanStart}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Step 4: installation -->
+      <Border Classes="card" IsVisible="{Binding IsStep4}">
+        <StackPanel Spacing="14">
+          <TextBlock Classes="h2" Text="{i:Tr ins_title}" />
+          <TextBlock Text="{Binding Stage}" />
+          <ProgressBar Value="{Binding Progress}" Maximum="100" Height="6" />
+          <TextBlock Text="{Binding Progress, StringFormat='{}{0:0}%'}" Classes="secondary" FontSize="12" />
+          <TextBox Text="{Binding LogText, Mode=OneWay}" IsReadOnly="True" Height="240" AcceptsReturn="True"
+                   TextWrapping="NoWrap" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+          <TextBlock IsVisible="{Binding InstallFinished}" Text="{Binding ResultText}" Classes.ok="{Binding InstallSucceeded}"
+                     Classes.fail="{Binding !InstallSucceeded}" FontWeight="SemiBold" />
+          <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
+            <Button Classes="ghost" Content="{i:Tr ins_copy}" Click="OnCopyLog" />
+            <Button Classes="ghost" Content="{i:Tr ins_cancel}" Command="{Binding CancelInstallCommand}" IsVisible="{Binding InstallRunning}" />
+            <Button Classes="ghost" Content="{i:Tr ins_reboot}" Command="{Binding RebootCommand}"
+                    IsVisible="{Binding InstallFinished}" />
+            <Button Classes="accent" Content="{i:Tr ins_again}" Command="{Binding StartOverCommand}" IsVisible="{Binding InstallFinished}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
