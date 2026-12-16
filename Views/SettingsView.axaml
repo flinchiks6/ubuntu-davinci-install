@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:i="using:UbuntuDavinciInstaller.Infrastructure"
+             x:Class="UbuntuDavinciInstaller.Views.SettingsView">
+  <ScrollViewer>
+    <StackPanel Margin="48,44" Spacing="14" MaxWidth="640" HorizontalAlignment="Left">
+      <TextBlock Classes="h1" Text="{i:Tr set_title}" />
+      <Border Classes="card">
+        <StackPanel Spacing="18">
+          <StackPanel Spacing="6">
+            <TextBlock Text="{i:Tr set_theme}" FontWeight="SemiBold" />
+            <ComboBox SelectedIndex="{Binding ThemeIndex, Mode=TwoWay}" MinWidth="200">
+              <ComboBoxItem Content="{i:Tr set_theme_system}" />
+              <ComboBoxItem Content="{i:Tr set_theme_light}" />
+              <ComboBoxItem Content="{i:Tr set_theme_dark}" />
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="{i:Tr set_lang}" FontWeight="SemiBold" />
+            <ComboBox SelectedIndex="{Binding LanguageIndex, Mode=TwoWay}" MinWidth="200">
+              <ComboBoxItem Content="English" />
+              <ComboBoxItem Content="Русский" />
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="{i:Tr set_scale}" FontWeight="SemiBold" />
+            <Slider Minimum="0.8" Maximum="1.6" TickFrequency="0.1" IsSnapToTickEnabled="True"
+                    Value="{Binding UiScale, Mode=TwoWay}" MaxWidth="320" HorizontalAlignment="Left" Width="320" />
+            <TextBlock Classes="secondary" Text="{Binding UiScale, StringFormat='{}{0:P0}'}" />
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Text="{i:Tr set_fastboot}" FontWeight="SemiBold" />
+            <TextBox Text="{Binding FastbootPath, Mode=TwoWay}" Watermark="C:\platform-tools\fastboot.exe" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Classes="card">
+        <StackPanel Spacing="10">
+          <Button Classes="ghost" Command="{Binding CheckUpdatesCommand}" Content="{i:Tr set_updates}" HorizontalAlignment="Left" />
+          <TextBlock Classes="secondary" Text="{Binding UpdateStatus}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>
