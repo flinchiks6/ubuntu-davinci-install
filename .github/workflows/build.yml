@@ -1,0 +1,57 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+            tools: https://dl.google.com/android/repository/platform-tools-latest-windows.zip
+          - os: ubuntu-latest
+            rid: linux-x64
+            tools: https://dl.google.com/android/repository/platform-tools-latest-linux.zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore UbuntuDavinciInstaller.csproj -r ${{ matrix.rid }}
+
+      - name: Publish (Release, self-contained)
+        run: >
+          dotnet publish UbuntuDavinciInstaller.csproj -c Release -r ${{ matrix.rid }}
+          --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -o publish
+
+      - name: Bundle Android Platform Tools (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest "${{ matrix.tools }}" -OutFile pt.zip
+          Expand-Archive pt.zip -DestinationPath publish
+          Remove-Item pt.zip
+
+      - name: Bundle Android Platform Tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          curl -fsSL "${{ matrix.tools }}" -o pt.zip
+          unzip -q pt.zip -d publish
+          rm pt.zip
+          chmod +x publish/UbuntuDavinciInstaller publish/platform-tools/fastboot
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UbuntuDavinciInstaller-${{ matrix.rid }}
+          path: publish
