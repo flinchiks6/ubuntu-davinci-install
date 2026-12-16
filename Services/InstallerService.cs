@@ -6,14 +6,13 @@ namespace UbuntuDavinciInstaller.Services;
 
 public static class FlashPlan
 {
-    // !!! VERIFY BEFORE RELEASE !!!
-    // This is the image → partition mapping the app will flash. It MUST be checked against the
-    // documentation of the Ubuntu Davinci firmware you ship. The values below are an assumption.
-    // The installer only ever flashes exactly these operations; nothing is read from the ZIP.
+    // Matches the verified Ubuntu-Davinci flash.py layout:
+    // uboot.img -> boot, esp.img -> cache, rootfs.img -> userdata.
+    // Do not change these partition names without updating and testing the firmware flash plan.
     public static readonly IReadOnlyList<FlashOperation> Default = new[]
     {
         new FlashOperation("uboot.img",  "boot"),
-        new FlashOperation("esp.img",    "esp"),
+        new FlashOperation("esp.img",    "cache"),
         new FlashOperation("rootfs.img", "userdata"),
     };
 }
