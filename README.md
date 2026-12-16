@@ -1,13 +1,126 @@
+<div align="center">
+
 # Ubuntu Davinci Installer
 
-Avalonia UI (.NET 8, MVVM) installer that flashes an Ubuntu firmware ZIP to a Xiaomi Mi 9T (`davinci`) via Fastboot.
+**A desktop installer for Ubuntu on Xiaomi Mi 9T (davinci).**
 
-Build: `dotnet run` or push to GitHub — Actions publish `win-x64` and `linux-x64` artifacts with Platform Tools bundled.
+Built with C# and Avalonia UI for Windows and Linux.
 
-## Before you ship — read this
-- `Services/InstallerService.cs` → `FlashPlan.Default` is an **assumption** (uboot.img→boot, esp.img→esp, rootfs.img→userdata). Verify against the real firmware docs.
-- `AppInfo.Repository` (Services/SettingsService.cs): set `owner/repo` to enable update checks.
-- Not compiled/tested by the author's tooling; first CI run may need small fixes.
+[![Build](https://github.com/flinchiks6/ubuntu-davinci-test/actions/workflows/build.yml/badge.svg)](https://github.com/flinchiks6/ubuntu-davinci-test/actions/workflows/build.yml)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-64748b)](#)
+[![.NET](https://img.shields.io/badge/.NET-8-512bd4)](https://dotnet.microsoft.com/)
+[![UI](https://img.shields.io/badge/UI-Avalonia-8b5cf6)](https://avaloniaui.net/)
 
-## Safety design
-Fastboot is only run after archive verification; product must equal `davinci` and bootloader must not be locked; device is re-checked right before flashing; only the three whitelisted images are flashed to whitelisted partitions (deny-list for critical partitions); archive scripts are never executed; Zip Slip paths are rejected and images are extracted under fixed names with SHA256 re-verified; installation stops on the first failed command; fastboot is never killed mid-flash (cancel works between steps).
+</div>
+
+---
+
+## Overview
+
+Ubuntu Davinci Installer is a cross-platform desktop application intended to make installing the Ubuntu Davinci firmware more straightforward. It guides the user through selecting a firmware archive, validating its contents, checking a connected Fastboot device, and carrying out the installation.
+
+**Target device:** Xiaomi Mi 9T  
+**Device codename:** `davinci`
+
+> [!WARNING]
+> This project is currently under active development and is **not yet recommended for general/public use**. The installer writes directly to device partitions. A mistake, incompatible firmware archive, cable interruption, or unexpected device state can make the phone unbootable or cause data loss. Use it only if you understand the risks and can recover your device.
+
+## Current capabilities
+
+- Windows and Linux builds through GitHub Actions.
+- Avalonia desktop interface with light/dark theme support.
+- Firmware ZIP inspection and required-image validation.
+- SHA-256 verification before installation and after extraction.
+- Fastboot device detection and target-device checks.
+- Fixed, allow-listed flashing plan; archive-provided scripts are not executed.
+- Installation stops when a flashing command fails.
+- Installation logs for troubleshooting.
+
+Features and platform behaviour are still being tested. A successful application build does not by itself mean that flashing has been validated on every device or firmware revision.
+
+## Firmware archive
+
+The installer expects a ZIP archive containing these image files and a checksum manifest:
+
+| File | Purpose | Target partition |
+|---|---|---|
+| `uboot.img` | U-Boot image | `boot` |
+| `esp.img` | EFI System Partition image | `cache` |
+| `rootfs.img` | Ubuntu root filesystem | `userdata` |
+| `SHA256SUMS` | SHA-256 checksums | — |
+
+The partition mapping follows the Ubuntu-Davinci flashing layout. Do not use archives intended for another device or a different partition layout.
+
+The installer does not execute scripts supplied inside the firmware ZIP. The archive is treated as data; the application uses its own predefined flashing operations.
+
+## Requirements
+
+- A Xiaomi Mi 9T (`davinci`).
+- An unlocked bootloader.
+- A working USB data cable and a direct USB connection where possible.
+- The phone booted into Fastboot mode.
+- A compatible Ubuntu Davinci firmware ZIP.
+- Windows x64 or Linux x64.
+
+Android Platform Tools (including `fastboot`) are bundled with the downloadable CI artifacts. If you build the application yourself, make sure Fastboot is available to the application.
+
+## Getting the application
+
+Open the [GitHub Actions page](https://github.com/flinchiks6/ubuntu-davinci-test/actions) and select a successful **Build** workflow run. Download the artifact for your operating system:
+
+- `UbuntuDavinciInstaller-win-x64`
+- `UbuntuDavinciInstaller-linux-x64`
+
+These are CI artifacts for development/testing, not a stable release. Availability of artifacts depends on GitHub Actions retention. Official versioned releases will be published separately when the project is ready.
+
+## Installation workflow
+
+1. Back up anything important from the phone. Installation can erase user data.
+2. Download and extract the installer for your operating system.
+3. Boot the Xiaomi Mi 9T into Fastboot mode and connect it to the computer.
+4. Open the installer and select the Ubuntu Davinci firmware ZIP.
+5. Wait for archive and SHA-256 validation to complete.
+6. Confirm that the detected device is `davinci`.
+7. Review the listed operations and data-loss warning.
+8. Start installation only when all checks pass. Do not disconnect the cable or power off the phone while a flash operation is running.
+
+If a command fails, the installer stops. Do not assume that the installation completed; save the log and resolve the reported error before attempting another flash.
+
+## Build from source
+
+Install the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), then run:
+
+```bash
+git clone https://github.com/flinchiks6/ubuntu-davinci-test.git
+cd ubuntu-davinci-test
+dotnet restore
+dotnet run
+```
+
+To publish a local build:
+
+**Windows x64**
+```powershell
+dotnet publish UbuntuDavinciInstaller.csproj -c Release -r win-x64 --self-contained true
+```
+
+**Linux x64**
+```bash
+dotnet publish UbuntuDavinciInstaller.csproj -c Release -r linux-x64 --self-contained true
+```
+
+## Development
+
+- **Language:** C#
+- **Framework:** .NET 8
+- **UI:** Avalonia 11
+- **Architecture:** MVVM
+- **CI:** GitHub Actions
+
+Contributions, bug reports, and tested compatibility reports are welcome. When reporting an issue, include your operating system, installer build/commit, firmware archive version, Fastboot version, and the relevant application log. **Never include passwords, access tokens, or other secrets.**
+
+## Disclaimer
+
+This is an independent community project. It is not affiliated with, endorsed by, or supported by Xiaomi, Canonical, or the Ubuntu project. Ubuntu and Xiaomi are trademarks of their respective owners.
+
+Use this software at your own risk. Always verify that the firmware archive is intended for your exact device before proceeding.
