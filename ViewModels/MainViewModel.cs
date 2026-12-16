@@ -23,6 +23,7 @@ public partial class MainViewModel : ObservableObject
         _fastbootPath = settings.FastbootPath;
         Install = new InstallViewModel(() => FastbootPath);
         _ = Install.DetectDeviceCommand.ExecuteAsync(null);
+        _ = CheckUpdatesCommand.ExecuteAsync(null);
     }
 
     public static readonly double[] Scales = { 0.9, 1.0, 1.1, 1.25, 1.5 };
