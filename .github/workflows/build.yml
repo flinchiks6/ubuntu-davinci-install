@@ -123,12 +123,36 @@ jobs:
           path: release-assets
           merge-multiple: true
 
-      - name: Create tag and GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.version.outputs.tag }}
-          target_commitish: ${{ needs.version.outputs.ref }}
-          name: Ubuntu Davinci Installer ${{ needs.version.outputs.tag }}
-          files: release-assets/*.zip
-          generate_release_notes: true
-          fail_on_unmatched_files: true
+      - name: Create or repair GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.version.outputs.tag }}
+          TARGET: ${{ needs.version.outputs.ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          TITLE="Ubuntu Davinci Installer $TAG"
+          for attempt in 1 2 3 4 5; do
+            echo "Publishing $TAG (attempt $attempt/5)..."
+
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              gh release upload "$TAG" release-assets/*.zip --clobber
+              gh release edit "$TAG" --title "$TITLE"
+            else
+              gh release create "$TAG" release-assets/*.zip \
+                --target "$TARGET" \
+                --title "$TITLE" \
+                --generate-notes
+            fi
+
+            if gh release view "$TAG" >/dev/null 2>&1; then
+              echo "Release $TAG is available."
+              exit 0
+            fi
+
+            sleep $((attempt * 10))
+          done
+
+          echo "Could not publish $TAG after five attempts."
+          exit 1
