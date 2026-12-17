@@ -31,8 +31,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION="$(sed -n 's/.*<Version>\\([^<]*\\)<\\/Version>.*/\\1/p' UbuntuDavinciInstaller.csproj | head -n1)"
-          if [[ ! "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+          VERSION="$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' UbuntuDavinciInstaller.csproj | head -n1)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Expected a stable x.y.z version in UbuntuDavinciInstaller.csproj, got: '$VERSION'"
             exit 1
           fi
