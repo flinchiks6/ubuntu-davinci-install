@@ -128,7 +128,7 @@ public static class UpdateService
                 start.ArgumentList.Add(helperPath);
             }
 
-            Process.Start(start) ?? throw new InvalidOperationException(Loc.Instance["upd_helper_failed"]);
+            var helperProcess = Process.Start(start);\n            if (helperProcess is null) throw new InvalidOperationException(Loc.Instance["upd_helper_failed"]);
             helperStarted = true;
             return new UpdateApplyResult(Loc.Instance.Format("upd_preparing", release.Tag), true);
         }
