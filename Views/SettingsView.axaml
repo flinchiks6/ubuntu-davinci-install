@@ -38,7 +38,8 @@
       <Border Classes="card">
         <StackPanel Spacing="10">
           <Button Classes="ghost" Command="{Binding CheckUpdatesCommand}" Content="{i:Tr set_updates}" HorizontalAlignment="Left" />
-          <Button Classes="accent" Command="{Binding ApplyUpdateCommand}" Content="{i:Tr upd_install}" IsVisible="{Binding UpdateAvailable}" HorizontalAlignment="Left" />\n          <TextBlock Classes="secondary" Text="{Binding UpdateStatus}" TextWrapping="Wrap" />
+          <Button Classes="accent" Command="{Binding ApplyUpdateCommand}" Content="{i:Tr upd_install}" IsVisible="{Binding UpdateAvailable}" HorizontalAlignment="Left" />
+          <TextBlock Classes="secondary" Text="{Binding UpdateStatus}" TextWrapping="Wrap" />
         </StackPanel>
       </Border>
     </StackPanel>
