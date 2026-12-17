@@ -118,6 +118,12 @@ jobs:
     needs: [version, build]
     runs-on: ubuntu-latest
     steps:
+      # gh CLI needs a checked-out repository to resolve its Git context.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.ref }}
+          fetch-depth: 0
+
       - uses: actions/download-artifact@v4
         with:
           path: release-assets
