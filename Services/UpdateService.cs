@@ -7,7 +7,8 @@ using UbuntuDavinciInstaller.Infrastructure;
 
 namespace UbuntuDavinciInstaller.Services;
 
-public sealed record UpdateCheckResult(string Message, bool IsAvailable);\npublic sealed record UpdateApplyResult(string Message, bool Restarting);
+public sealed record UpdateCheckResult(string Message, bool IsAvailable);
+public sealed record UpdateApplyResult(string Message, bool Restarting);
 
 public static class UpdateService
 {
@@ -23,10 +24,8 @@ public static class UpdateService
         {
             var release = await GetLatestReleaseAsync(ct);
             if (release is null) return new(Loc.Instance["upd_asset_missing"], false);
-
             if (release.Version > Version.Parse(AppInfo.Version))
                 return new(Loc.Instance.Format("upd_new", release.Tag), true);
-
             return new(Loc.Instance["upd_latest"], false);
         }
         catch (Exception) when (!ct.IsCancellationRequested)
@@ -35,27 +34,32 @@ public static class UpdateService
         }
     }
 
-    public static async Task<string> DownloadAndApplyAsync(CancellationToken ct)
+    public static async Task<UpdateApplyResult> DownloadAndApplyAsync(CancellationToken ct)
     {
         string? stageDirectory = null;
         string? archivePath = null;
+        var helperStarted = false;
+
         try
         {
             var release = await GetLatestReleaseAsync(ct)
                 ?? throw new InvalidOperationException(Loc.Instance["upd_asset_missing"]);
-
             if (release.Version <= Version.Parse(AppInfo.Version))
-                return Loc.Instance["upd_latest"];
+                return new UpdateApplyResult(Loc.Instance["upd_latest"], false);
+
+            if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows) &&
+                !RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+                throw new PlatformNotSupportedException(Loc.Instance["upd_platform_unsupported"]);
 
             var processPath = Environment.ProcessPath
                 ?? throw new InvalidOperationException(Loc.Instance["upd_process_path"]);
-            var executableName = Path.GetFileName(processPath);
             var appDirectory = Path.GetDirectoryName(Path.GetFullPath(processPath))
                 ?? throw new InvalidOperationException(Loc.Instance["upd_process_path"]);
             var parentDirectory = Directory.GetParent(appDirectory)?.FullName
                 ?? throw new InvalidOperationException(Loc.Instance["upd_folder_error"]);
 
-            var downloadDirectory = Path.Combine(Path.GetTempPath(), "UbuntuDavinciInstaller-update-" + Guid.NewGuid().ToString("N"));
+            var downloadDirectory = Path.Combine(Path.GetTempPath(),
+                "UbuntuDavinciInstaller-update-" + Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(downloadDirectory);
             archivePath = Path.Combine(downloadDirectory, "update.zip");
             var extractedDirectory = Path.Combine(downloadDirectory, "extracted");
@@ -74,60 +78,58 @@ public static class UpdateService
             {
                 await using var file = File.OpenRead(archivePath);
                 var actual = Convert.ToHexString(await SHA256.HashDataAsync(file, ct)).ToLowerInvariant();
-                var expected = release.Sha256.Trim();
-                if (!actual.Equals(expected, StringComparison.OrdinalIgnoreCase))
+                if (!actual.Equals(release.Sha256, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidDataException(Loc.Instance["upd_hash_failed"]);
             }
 
             ZipFile.ExtractToDirectory(archivePath, extractedDirectory);
-
             var expectedExecutable = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
                 ? "UbuntuDavinciInstaller.exe"
                 : "UbuntuDavinciInstaller";
             if (!File.Exists(Path.Combine(extractedDirectory, expectedExecutable)))
                 throw new InvalidDataException(Loc.Instance["upd_archive_invalid"]);
 
-            if (!string.Equals(Path.GetFileName(appDirectory), "UbuntuDavinciInstaller", StringComparison.OrdinalIgnoreCase)
-                && string.IsNullOrWhiteSpace(executableName))
-                throw new InvalidOperationException(Loc.Instance["upd_folder_error"]);
-
-            stageDirectory = Path.Combine(parentDirectory, ".UbuntuDavinciInstaller-stage-" + Guid.NewGuid().ToString("N"));
+            stageDirectory = Path.Combine(parentDirectory,
+                ".UbuntuDavinciInstaller-stage-" + Guid.NewGuid().ToString("N"));
             CopyDirectory(extractedDirectory, stageDirectory);
 
             var helperPath = Path.Combine(downloadDirectory,
                 RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "apply-update.ps1" : "apply-update.sh");
-            var processId = Environment.ProcessId;
             var backupDirectory = appDirectory + ".backup-" + Guid.NewGuid().ToString("N");
+            var pid = Environment.ProcessId;
 
+            ProcessStartInfo start;
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
             {
-                var script = BuildPowerShellScript(processId, appDirectory, stageDirectory, backupDirectory, expectedExecutable);
-                await File.WriteAllTextAsync(helperPath, script, ct);
-                var start = new ProcessStartInfo("powershell.exe")
+                await File.WriteAllTextAsync(helperPath,
+                    BuildPowerShellScript(pid, appDirectory, stageDirectory, backupDirectory, expectedExecutable), ct);
+                start = new ProcessStartInfo("powershell.exe")
                 {
                     UseShellExecute = false,
-                    CreateNoWindow = true
+                    CreateNoWindow = true,
+                    WorkingDirectory = Path.GetTempPath()
                 };
                 start.ArgumentList.Add("-NoProfile");
                 start.ArgumentList.Add("-ExecutionPolicy");
                 start.ArgumentList.Add("Bypass");
                 start.ArgumentList.Add("-File");
                 start.ArgumentList.Add(helperPath);
-                Process.Start(start) ?? throw new InvalidOperationException(Loc.Instance["upd_helper_failed"]);
-            }
-            else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
-            {
-                var script = BuildShellScript(processId, appDirectory, stageDirectory, backupDirectory, expectedExecutable);
-                await File.WriteAllTextAsync(helperPath, script, ct);
-                var start = new ProcessStartInfo("sh") { UseShellExecute = false, CreateNoWindow = true };
-                start.ArgumentList.Add(helperPath);
-                Process.Start(start) ?? throw new InvalidOperationException(Loc.Instance["upd_helper_failed"]);
             }
             else
             {
-                throw new PlatformNotSupportedException(Loc.Instance["upd_platform_unsupported"]);
+                await File.WriteAllTextAsync(helperPath,
+                    BuildShellScript(pid, appDirectory, stageDirectory, backupDirectory, expectedExecutable), ct);
+                start = new ProcessStartInfo("sh")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true,
+                    WorkingDirectory = Path.GetTempPath()
+                };
+                start.ArgumentList.Add(helperPath);
             }
 
+            Process.Start(start) ?? throw new InvalidOperationException(Loc.Instance["upd_helper_failed"]);
+            helperStarted = true;
             return new UpdateApplyResult(Loc.Instance.Format("upd_preparing", release.Tag), true);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
@@ -140,12 +142,13 @@ public static class UpdateService
         }
         finally
         {
-            if (archivePath is not null)
+            if (!helperStarted && archivePath is not null)
             {
                 try
                 {
-                    var dir = Path.GetDirectoryName(archivePath);
-                    if (dir is not null && Directory.Exists(dir)) Directory.Delete(dir, true);
+                    var directory = Path.GetDirectoryName(archivePath);
+                    if (directory is not null && Directory.Exists(directory))
+                        Directory.Delete(directory, true);
                 }
                 catch { }
             }
@@ -163,29 +166,32 @@ public static class UpdateService
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
         var tag = root.GetProperty("tag_name").GetString() ?? "";
-        var versionText = tag.TrimStart('v', 'V');
-        if (!Version.TryParse(versionText, out var version))
+        if (!Version.TryParse(tag.TrimStart('v', 'V'), out var version))
             throw new InvalidDataException(Loc.Instance["upd_version_invalid"]);
 
         var assetName = RuntimeInformation.IsOSPlatform(OSPlatform.Windows)
             ? WindowsAsset
             : RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? LinuxAsset : null;
-        if (assetName is null) throw new PlatformNotSupportedException(Loc.Instance["upd_platform_unsupported"]);
+        if (assetName is null)
+            throw new PlatformNotSupportedException(Loc.Instance["upd_platform_unsupported"]);
 
         foreach (var asset in root.GetProperty("assets").EnumerateArray())
         {
             if (!string.Equals(asset.GetProperty("name").GetString(), assetName, StringComparison.Ordinal))
                 continue;
             var url = asset.GetProperty("browser_download_url").GetString();
-            if (string.IsNullOrWhiteSpace(url)) break;
-            var digest = asset.TryGetProperty("digest", out var digestElement) ? digestElement.GetString() : null;
+            if (string.IsNullOrWhiteSpace(url)) return null;
+
+            var digest = asset.TryGetProperty("digest", out var digestElement)
+                ? digestElement.GetString()
+                : null;
             if (digest?.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) == true)
                 digest = digest["sha256:".Length..];
             else
                 digest = null;
+
             return new ReleaseInfo(version, tag, url, digest);
         }
-
         return null;
     }
 
@@ -211,30 +217,47 @@ public static class UpdateService
     }
 
     private static string Ps(string value) => "'" + value.Replace("'", "''") + "'";
-
-    private static string BuildPowerShellScript(int pid, string target, string stage, string backup, string executable) =>
-        "$ErrorActionPreference = 'Stop'\n" +
-        $"$processId = {pid}\n" +
-        "while (Get-Process -Id $processId -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }\n" +
-        $"$target = {Ps(target)}\n$stage = {Ps(stage)}\n$backup = {Ps(backup)}\n" +
-        "try {\n" +
-        "  Move-Item -LiteralPath $target -Destination $backup\n" +
-        "  Move-Item -LiteralPath $stage -Destination $target\n" +
-        $"  Start-Process -FilePath (Join-Path $target {Ps(executable)})\n" +
-        "  Start-Sleep -Seconds 2\n  Remove-Item -LiteralPath $backup -Recurse -Force\n" +
-        "} catch {\n" +
-        "  if (-not (Test-Path -LiteralPath $target) -and (Test-Path -LiteralPath $backup)) { Move-Item -LiteralPath $backup -Destination $target }\n" +
-        "  exit 1\n}\n";
-
     private static string Sh(string value) => "'" + value.Replace("'", "'\\''") + "'";
 
+    private static string BuildPowerShellScript(int pid, string target, string stage, string backup, string executable) =>
+        string.Join(Environment.NewLine, new[]
+        {
+            "$ErrorActionPreference = 'Stop'",
+            $"$processId = {pid}",
+            "while (Get-Process -Id $processId -ErrorAction SilentlyContinue) { Start-Sleep -Milliseconds 400 }",
+            $"$target = {Ps(target)}",
+            $"$stage = {Ps(stage)}",
+            $"$backup = {Ps(backup)}",
+            "try {",
+            "  Move-Item -LiteralPath $target -Destination $backup",
+            "  Move-Item -LiteralPath $stage -Destination $target",
+            $"  Start-Process -FilePath (Join-Path $target {Ps(executable)})",
+            "  Start-Sleep -Seconds 2",
+            "  Remove-Item -LiteralPath $backup -Recurse -Force",
+            "} catch {",
+            "  if (Test-Path -LiteralPath $backup) {",
+            "    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }",
+            "    Move-Item -LiteralPath $backup -Destination $target",
+            "  }",
+            "  exit 1",
+            "}"
+        });
+
     private static string BuildShellScript(int pid, string target, string stage, string backup, string executable) =>
-        "#!/bin/sh\n" +
-        $"while kill -0 {pid} 2>/dev/null; do sleep 0.4; done\n" +
-        $"target={Sh(target)}\nstage={Sh(stage)}\nbackup={Sh(backup)}\n" +
-        "if ! mv \"$target\" \"$backup\"; then exit 1; fi\n" +
-        "if ! mv \"$stage\" \"$target\"; then mv \"$backup\" \"$target\"; exit 1; fi\n" +
-        $"chmod +x \"$target/{executable}\" \"$target/platform-tools/fastboot\" 2>/dev/null || true\n" +
-        $"nohup \"$target/{executable}\" >/dev/null 2>&1 &\n" +
-        "sleep 2\nrm -rf \"$backup\"\n";
+        string.Join("\n", new[]
+        {
+            "#!/bin/sh",
+            $"while kill -0 {pid} 2>/dev/null; do sleep 0.4; done",
+            $"target={Sh(target)}",
+            $"stage={Sh(stage)}",
+            $"backup={Sh(backup)}",
+            "if ! mv \"$target\" \"$backup\"; then exit 1; fi",
+            "if ! mv \"$stage\" \"$target\"; then mv \"$backup\" \"$target\"; exit 1; fi",
+            "chmod +x \"$target/" + executable + "\" 2>/dev/null || true",
+            "find \"$target/platform-tools\" -maxdepth 1 -type f -exec chmod +x {} \\; 2>/dev/null || true",
+            "nohup \"$target/" + executable + "\" >/dev/null 2>&1 &",
+            "sleep 2",
+            "rm -rf \"$backup\"",
+            "rm -rf \"$(dirname \"$0\")\""
+        });
 }
