@@ -67,6 +67,16 @@ Use only a release explicitly published for **Xiaomi Mi 9T (`davinci`)**. Do not
 
 Features and platform behaviour are still being tested. A successful application build does not by itself mean that flashing has been validated on every device or firmware revision.
 
+## Known firmware issues
+
+The current Ubuntu Davinci device build has several known issues that are important to be aware of after installation:
+
+- **Bluetooth:** turning Bluetooth off may cause the system to crash.
+- **Brightness:** rapidly changing brightness may produce graphical artifacts.
+- **Display:** turning the screen off may leave the system unresponsive; a forced reboot may be required to recover.
+
+The display issue is particularly disruptive. Until it is fixed, avoid turning the screen off while using the current firmware build. These are firmware limitations, not installer errors.
+
 ## Firmware archive
 
 The installer expects a ZIP archive containing these image files and a checksum manifest:
