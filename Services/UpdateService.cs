@@ -7,7 +7,7 @@ using UbuntuDavinciInstaller.Infrastructure;
 
 namespace UbuntuDavinciInstaller.Services;
 
-public sealed record UpdateCheckResult(string Message, bool IsAvailable);
+public sealed record UpdateCheckResult(string Message, bool IsAvailable);\npublic sealed record UpdateApplyResult(string Message, bool Restarting);
 
 public static class UpdateService
 {
@@ -128,7 +128,7 @@ public static class UpdateService
                 throw new PlatformNotSupportedException(Loc.Instance["upd_platform_unsupported"]);
             }
 
-            return Loc.Instance.Format("upd_preparing", release.Tag);
+            return new UpdateApplyResult(Loc.Instance.Format("upd_preparing", release.Tag), true);
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {
@@ -136,7 +136,7 @@ public static class UpdateService
             {
                 try { if (Directory.Exists(stageDirectory)) Directory.Delete(stageDirectory, true); } catch { }
             }
-            return Loc.Instance.Format("upd_install_failed", ex.Message);
+            return new UpdateApplyResult(Loc.Instance.Format("upd_install_failed", ex.Message), false);
         }
         finally
         {
