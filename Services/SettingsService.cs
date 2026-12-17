@@ -14,7 +14,7 @@ public sealed class AppSettings
 public static class AppInfo
 {
     /// <summary>GitHub "owner/repo" used for update checks. Leave empty to disable.</summary>
-    public const string Repository = "flinchiks6/ubuntu-davinci-test";
+    public const string Repository = "flinchiks6/ubuntu-davinci-install";
     public static string Version =>
         typeof(AppInfo).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
 }
