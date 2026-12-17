@@ -45,7 +45,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private int _scaleIndex;
     [ObservableProperty] private bool _showRestartPrompt;
     [ObservableProperty] private string _fastbootPath;
-    [ObservableProperty] private string _updateStatus = "";
+    [ObservableProperty] private string _updateStatus = "";\n    [ObservableProperty] private bool _updateAvailable;\n    [ObservableProperty] private bool _isUpdating;
 
     partial void OnThemeIndexChanged(int value)
     {
@@ -85,6 +85,6 @@ public partial class MainViewModel : ObservableObject
     private async Task CheckUpdates()
     {
         UpdateStatus = "…";
-        UpdateStatus = await UpdateService.CheckAsync(CancellationToken.None);
+        var result = await UpdateService.CheckAsync(CancellationToken.None);\n        UpdateStatus = result.Message;\n        UpdateAvailable = result.IsAvailable;
     }
 }
