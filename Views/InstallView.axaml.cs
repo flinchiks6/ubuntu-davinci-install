@@ -11,19 +11,40 @@ public partial class InstallView : UserControl
     public InstallView()
     {
         InitializeComponent();
+
+        // Avalonia ignores file drops unless the target explicitly allows them.
+        DragDrop.SetAllowDrop(DropZone, true);
         DropZone.AddHandler(DragDrop.DropEvent, OnDrop);
         DropZone.AddHandler(DragDrop.DragOverEvent, OnDragOver);
     }
 
     private InstallViewModel? Vm => DataContext as InstallViewModel;
 
-    private static void OnDragOver(object? sender, DragEventArgs e) =>
-        e.DragEffects = e.Data.Contains(DataFormats.Files) ? DragDropEffects.Copy : DragDropEffects.None;
+    private static string? GetArchivePath(DragEventArgs e)
+    {
+        return e.Data.GetFiles()?
+            .Select(file => file.TryGetLocalPath())
+            .FirstOrDefault(path =>
+                !string.IsNullOrWhiteSpace(path) &&
+                path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(path));
+    }
+
+    private static void OnDragOver(object? sender, DragEventArgs e)
+    {
+        e.DragEffects = GetArchivePath(e) is not null
+            ? DragDropEffects.Copy
+            : DragDropEffects.None;
+        e.Handled = true;
+    }
 
     private void OnDrop(object? sender, DragEventArgs e)
     {
-        var path = e.Data.GetFiles()?.Select(f => f.TryGetLocalPath()).FirstOrDefault(p => p is not null);
-        if (path is not null) Vm?.SetArchive(path);
+        var path = GetArchivePath(e);
+        if (path is not null)
+            Vm?.SetArchive(path);
+
+        e.Handled = true;
     }
 
     private async void OnBrowse(object? sender, RoutedEventArgs e)
