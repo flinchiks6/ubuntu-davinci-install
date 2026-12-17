@@ -45,25 +45,30 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private int _scaleIndex;
     [ObservableProperty] private bool _showRestartPrompt;
     [ObservableProperty] private string _fastbootPath;
-    [ObservableProperty] private string _updateStatus = "";\n    [ObservableProperty] private bool _updateAvailable;\n    [ObservableProperty] private bool _isUpdating;
+    [ObservableProperty] private string _updateStatus = "";
+    [ObservableProperty] private bool _updateAvailable;
+    [ObservableProperty] private bool _isUpdating;
 
     partial void OnThemeIndexChanged(int value)
     {
-        _settings.Theme = value; App.ApplyTheme(value); SettingsService.Save(_settings);
+        _settings.Theme = value;
+        App.ApplyTheme(value);
+        SettingsService.Save(_settings);
     }
 
     partial void OnLanguageIndexChanged(int value)
     {
         _settings.Language = value == 1 ? "ru" : "en";
         SettingsService.Save(_settings);
-        ShowRestartPrompt = true; // language is applied after restart
+        ShowRestartPrompt = true;
     }
 
     partial void OnScaleIndexChanged(int value)
     {
         if (value < 0 || value >= Scales.Length) return;
         UiScale = Scales[value];
-        _settings.UiScale = UiScale; SettingsService.Save(_settings);
+        _settings.UiScale = UiScale;
+        SettingsService.Save(_settings);
     }
 
     [RelayCommand] private void RestartLater() => ShowRestartPrompt = false;
@@ -79,12 +84,44 @@ public partial class MainViewModel : ObservableObject
         }
         (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
     }
-    partial void OnFastbootPathChanged(string value) { _settings.FastbootPath = value; SettingsService.Save(_settings); }
+
+    partial void OnFastbootPathChanged(string value)
+    {
+        _settings.FastbootPath = value;
+        SettingsService.Save(_settings);
+    }
 
     [RelayCommand]
     private async Task CheckUpdates()
     {
         UpdateStatus = "…";
-        var result = await UpdateService.CheckAsync(CancellationToken.None);\n        UpdateStatus = result.Message;\n        UpdateAvailable = result.IsAvailable;
+        var result = await UpdateService.CheckAsync(CancellationToken.None);
+        UpdateStatus = result.Message;
+        UpdateAvailable = result.IsAvailable;
+    }
+
+    [RelayCommand]
+    private async Task ApplyUpdate()
+    {
+        if (IsUpdating) return;
+        IsUpdating = true;
+        UpdateAvailable = false;
+        UpdateStatus = Loc.Instance["upd_downloading"];
+        try
+        {
+            var result = await UpdateService.DownloadAndApplyAsync(CancellationToken.None);
+            UpdateStatus = result.Message;
+            if (result.Restarting)
+                (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
+            else
+            {
+                var check = await UpdateService.CheckAsync(CancellationToken.None);
+                UpdateAvailable = check.IsAvailable;
+            }
+        }
+        finally
+        {
+            IsUpdating = false;
+        }
     }
 }
