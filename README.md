@@ -77,6 +77,8 @@ The current Ubuntu Davinci device build has several known issues that are import
 
 The display issue is particularly disruptive. Until it is fixed, avoid turning the screen off while using the current firmware build. These are firmware limitations, not installer errors.
 
+- **USB OTG:** an OTG device is detected only if it is connected before the system/kernel initializes. Connecting an OTG device after Ubuntu has fully booted currently produces no response. This is a firmware/kernel limitation, not an installer defect.
+
 ## Firmware archive
 
 The installer expects a ZIP archive containing these image files and a checksum manifest:
