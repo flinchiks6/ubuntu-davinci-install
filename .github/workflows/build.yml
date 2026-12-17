@@ -9,26 +9,55 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: installer-release-main
+  cancel-in-progress: false
+
 jobs:
   version:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
+      ref: ${{ steps.version.outputs.ref }}
     steps:
       - uses: actions/checkout@v4
-      - name: Read application version
+        with:
+          fetch-depth: 0
+
+      - name: Determine version and update project file
         id: version
         shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION="$(sed -n 's/.*<Version>\([^<]*\)<\/Version>.*/\1/p' UbuntuDavinciInstaller.csproj | head -n1)"
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo "Invalid or missing <Version> in UbuntuDavinciInstaller.csproj: '$VERSION'"
+          VERSION="$(sed -n 's/.*<Version>\\([^<]*\\)<\\/Version>.*/\\1/p' UbuntuDavinciInstaller.csproj | head -n1)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+            echo "Expected a stable x.y.z version in UbuntuDavinciInstaller.csproj, got: '$VERSION'"
             exit 1
           fi
+
+          if [[ "${GITHUB_EVENT_NAME}" == "push" && "${GITHUB_REF}" == "refs/heads/main" ]]; then
+            IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
+            while git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; do
+              PATCH=$((PATCH + 1))
+              VERSION="$MAJOR.$MINOR.$PATCH"
+            done
+
+            if ! grep -q "<Version>$VERSION</Version>" UbuntuDavinciInstaller.csproj; then
+              sed -i "s#<Version>[^<]*</Version>#<Version>$VERSION</Version>#" UbuntuDavinciInstaller.csproj
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add UbuntuDavinciInstaller.csproj
+              git commit -m "chore: bump installer version to $VERSION [skip ci]"
+              git push origin HEAD:main
+            fi
+          fi
+
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building installer version $VERSION"
+          echo "ref=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "Preparing installer version $VERSION"
 
   build:
     needs: version
@@ -45,6 +74,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.ref }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
@@ -87,31 +118,16 @@ jobs:
     needs: [version, build]
     runs-on: ubuntu-latest
     steps:
-      - name: Check whether this version was already released
-        id: release_check
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION_TAG: ${{ needs.version.outputs.tag }}
-        run: |
-          if gh api "repos/${GITHUB_REPOSITORY}/git/ref/tags/${VERSION_TAG}" >/dev/null 2>&1; then
-            echo "create=false" >> "$GITHUB_OUTPUT"
-            echo "Release ${VERSION_TAG} already exists. Bump <Version> in the project file to publish a new release."
-          else
-            echo "create=true" >> "$GITHUB_OUTPUT"
-          fi
-
       - uses: actions/download-artifact@v4
-        if: steps.release_check.outputs.create == 'true'
         with:
           path: release-assets
           merge-multiple: true
 
       - name: Create tag and GitHub Release
-        if: steps.release_check.outputs.create == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.version.outputs.tag }}
-          target_commitish: ${{ github.sha }}
+          target_commitish: ${{ needs.version.outputs.ref }}
           name: Ubuntu Davinci Installer ${{ needs.version.outputs.tag }}
           files: release-assets/*.zip
           generate_release_notes: true
